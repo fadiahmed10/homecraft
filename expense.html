@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Expense & Payroll</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+    }
+
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 220px;
+      background: #1f2933;
+      color: white;
+      padding: 20px;
+    }
+
+    .sidebar a {
+      display: block;
+      color: white;
+      text-decoration: none;
+      padding: 10px;
+      margin-bottom: 5px;
+      border-radius: 4px;
+    }
+
+    .sidebar a.active {
+      background: #2563eb;
+    }
+
+    .sidebar a:hover {
+      background: #374151;
+    }
+
+    .content {
+      flex: 1;
+      padding: 20px;
+    }
+
+    .form-box {
+      background: white;
+      padding: 15px;
+      margin-bottom: 20px;
+    }
+
+    input {
+      margin: 5px;
+      padding: 6px;
+    }
+
+    button {
+      padding: 6px 10px;
+      cursor: pointer;
+      margin: 2px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      margin-bottom: 40px;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: center;
+    }
+
+    th {
+      background: #222;
+      color: white;
+    }
+
+    .edit { background: orange; color: white; }
+    .save { background: green; color: white; }
+    .delete { background: red; color: white; }
+  </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <h3>Dashboard</h3>
+    <a href="projects.html">Projects</a>
+    <a href="machinery.html">Machinery</a>
+    <a href="expense.html" class="active">Expenses</a>
+    <a href="staff.html">Staff</a>
+    <a href="vendors.html">Vendors</a>
+    <a href="reports.html">Reports</a>
+  </aside>
+
+  <!-- CONTENT -->
+  <main class="content">
+
+    <!-- ================= PAYROLL ================= -->
+    <h2>Payroll</h2>
+
+    <div class="form-box">
+      <input id="payroll_id" placeholder="Payroll ID">
+      <input id="payroll_project_id" placeholder="Project ID">
+      <input id="total_project_payroll" type="number" placeholder="Total Payroll">
+      <input id="payroll_date" type="date">
+      <button onclick="addPayroll()">Add Payroll</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Payroll ID</th>
+          <th>Project ID</th>
+          <th>Total Payroll</th>
+          <th>Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="payrollTable"></tbody>
+    </table>
+
+    <!-- ================= EXPENSE ================= -->
+    <h2>Expenses</h2>
+
+    <div class="form-box">
+      <input id="expense_id" placeholder="Expense ID">
+      <input id="expense_project_id" placeholder="Project ID">
+      <input id="expense_type" placeholder="Expense Type">
+      <input id="amount" type="number" placeholder="Amount">
+      <input id="expense_date" type="date">
+      <input id="expense_payroll_id" placeholder="Payroll ID (optional)">
+      <button onclick="addExpense()">Add Expense</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Expense ID</th>
+          <th>Project ID</th>
+          <th>Type</th>
+          <th>Amount</th>
+          <th>Date</th>
+          <th>Payroll ID</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="expenseTable"></tbody>
+    </table>
+
+  </main>
+</div>
+
+<script>
+  const SUPABASE_URL = "https://xrlbrdtatntsbharthpw.supabase.co";
+  const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhybGJyZHRhdG50c2JoYXJ0aHB3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg3NjQ5MTksImV4cCI6MjA4NDM0MDkxOX0.X5hA0kLq1gwqgo_17AvisPmq6LDfHmlvTnfhUwFinLc";
+
+  const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+  /* ================= PAYROLL ================= */
+
+  async function loadPayrolls() {
+    const { data, error } = await supabaseClient
+      .from("payroll")
+      .select("*")
+      .order("payroll_date", { ascending: false });
+
+    if (error) return alert(error.message);
+
+    const table = document.getElementById("payrollTable");
+    table.innerHTML = "";
+
+    data.forEach(p => {
+      table.innerHTML += `
+        <tr>
+          <td>${p.payroll_id}</td>
+          <td>${p.project_id}</td>
+          <td>${p.total_project_payroll}</td>
+          <td>${p.payroll_date}</td>
+          <td>
+            <button class="edit" onclick="editPayroll(this)">Edit</button>
+            <button class="delete" onclick="deletePayroll('${p.payroll_id}')">Delete</button>
+          </td>
+        </tr>
+      `;
+    });
+  }
+
+  function editPayroll(btn) {
+    const row = btn.closest("tr");
+    const c = row.children;
+
+    if (btn.textContent === "Edit") {
+      for (let i = 1; i <= 3; i++) c[i].contentEditable = true;
+      btn.textContent = "Save";
+      btn.className = "save";
+    } else {
+      supabaseClient.from("payroll").update({
+        project_id: c[1].innerText,
+        total_project_payroll: Number(c[2].innerText),
+        payroll_date: c[3].innerText
+      }).eq("payroll_id", c[0].innerText);
+
+      btn.textContent = "Edit";
+      btn.className = "edit";
+    }
+  }
+
+  async function addPayroll() {
+    await supabaseClient.from("payroll").insert([{
+      payroll_id: payroll_id.value,
+      project_id: payroll_project_id.value,
+      total_project_payroll: Number(total_project_payroll.value),
+      payroll_date: payroll_date.value
+    }]);
+    loadPayrolls();
+  }
+
+  async function deletePayroll(id) {
+    if (!confirm("Delete payroll?")) return;
+    await supabaseClient.from("payroll").delete().eq("payroll_id", id);
+    loadPayrolls();
+  }
+
+  /* ================= EXPENSE ================= */
+
+  async function loadExpenses() {
+    const { data, error } = await supabaseClient
+      .from("expense")
+      .select("*")
+      .order("expense_date", { ascending: false });
+
+    if (error) return alert(error.message);
+
+    const table = document.getElementById("expenseTable");
+    table.innerHTML = "";
+
+    data.forEach(e => {
+      table.innerHTML += `
+        <tr>
+          <td>${e.expense_id}</td>
+          <td>${e.project_id}</td>
+          <td>${e.expense_type}</td>
+          <td>${e.amount}</td>
+          <td>${e.expense_date}</td>
+          <td>${e.payroll_id ?? ""}</td>
+          <td>
+            <button class="edit" onclick="editExpense(this)">Edit</button>
+            <button class="delete" onclick="deleteExpense('${e.expense_id}')">Delete</button>
+          </td>
+        </tr>
+      `;
+    });
+  }
+
+  function editExpense(btn) {
+    const row = btn.closest("tr");
+    const c = row.children;
+
+    if (btn.textContent === "Edit") {
+      for (let i = 1; i <= 5; i++) c[i].contentEditable = true;
+      btn.textContent = "Save";
+      btn.className = "save";
+    } else {
+      supabaseClient.from("expense").update({
+        project_id: c[1].innerText,
+        expense_type: c[2].innerText,
+        amount: Number(c[3].innerText),
+        expense_date: c[4].innerText,
+        payroll_id: c[5].innerText || null
+      }).eq("expense_id", c[0].innerText);
+
+      btn.textContent = "Edit";
+      btn.className = "edit";
+    }
+  }
+
+  async function addExpense() {
+    await supabaseClient.from("expense").insert([{
+      expense_id: expense_id.value,
+      project_id: expense_project_id.value,
+      expense_type: expense_type.value,
+      amount: Number(amount.value),
+      expense_date: expense_date.value,
+      payroll_id: expense_payroll_id.value || null
+    }]);
+    loadExpenses();
+  }
+
+  async function deleteExpense(id) {
+    if (!confirm("Delete expense?")) return;
+    await supabaseClient.from("expense").delete().eq("expense_id", id);
+    loadExpenses();
+  }
+
+  loadPayrolls();
+  loadExpenses();
+</script>
+
+</body>
+</html>

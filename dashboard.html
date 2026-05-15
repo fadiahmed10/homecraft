@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard | HomeCraft Builders</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="navbar">
+    <h1 class="logo">HomeCraft Builders</h1>
+    <a href="login.html" class="login-btn">Logout</a>
+</header>
+
+<section class="dashboard">
+    <h2>Project Dashboard</h2>
+    <p>Manage all ongoing and completed projects</p>
+
+    <div class="table-container">
+        <table>
+    <thead>
+        <tr>
+            <th>Project Name</th>
+            <th>Status</th>
+            <th>Start Date</th>
+            <th>End Date</th>
+            <th>Budget</th>
+        </tr>
+    </thead>
+
+    <tbody id="projectTable">
+        <!-- Supabase data loads here -->
+    </tbody>
+</table>
+
+    </div>
+</section>
+
+<footer class="footer">
+    <p>© 2026 HomeCraft Builders. All rights reserved.</p>
+</footer>
+<!--1️⃣ Load Supabase library FIRST -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<!-- 2️⃣ Load your Supabase client (ONLY ONCE) -->
+<script src="supabase.js"></script>
+
+<!-- 3️⃣ Dashboard logic (NO Supabase config here) -->
+<script>
+console.log("Supabase object:", supabase);
+
+async function loadDashboardProjects() {
+    const { data, error } = await supabase
+        .from("project")
+        .select("project_id, project_name, status, start_date, end_date, budget");
+
+    if (error) {
+        console.error("❌ Supabase error:", error);
+        return;
+    }
+
+    const tbody = document.getElementById("projectTable");
+    tbody.innerHTML = "";
+
+    data.forEach(p => {
+        tbody.innerHTML += `
+            <tr>
+                <td>${p.project_name}</td>
+                <td>${p.status}</td>
+                <td>${p.start_date}</td>
+                <td>${p.end_date}</td>
+                <td>${p.budget}</td>
+            </tr>
+        `;
+    });
+}
+
+loadDashboardProjects();
+</script>
+
+
+</body>
+</html>

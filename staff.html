@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Staff Management</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+    }
+
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 220px;
+      background: #1f2933;
+      color: white;
+      padding: 20px;
+    }
+
+    .sidebar h3 {
+      margin-bottom: 20px;
+    }
+
+    .sidebar a {
+      display: block;
+      color: white;
+      text-decoration: none;
+      padding: 10px;
+      margin-bottom: 5px;
+      border-radius: 4px;
+    }
+
+    .sidebar a:hover {
+      background: #374151;
+    }
+
+    .sidebar a.active {
+      background: #2563eb;
+    }
+
+    .content {
+      flex: 1;
+      padding: 20px;
+    }
+
+    .form-box {
+      background: white;
+      padding: 15px;
+      margin-bottom: 20px;
+    }
+
+    input {
+      margin: 5px;
+      padding: 6px;
+    }
+
+    button {
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+
+    th {
+      background: #222;
+      color: white;
+    }
+
+    .edit { background: orange; color: white; }
+    .save { background: green; color: white; }
+    .delete { background: red; color: white; }
+  </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <h3>Dashboard</h3>
+    <a href="projects.html">Projects</a>
+    <a href="machinery.html">Machinery</a>
+    <a href="payments.html">Payments</a>
+    <a href="staff.html" class="active">Staff Management</a>
+    <a href="vendors.html">Vendors</a>
+    <a href="reports.html">Reports</a>
+  </aside>
+
+  <!-- CONTENT -->
+  <main class="content">
+
+    <h2>Add Worker</h2>
+
+    <div class="form-box">
+      <input id="wid" placeholder="Worker ID" />
+      <input id="name" placeholder="Name" />
+      <input id="phone" placeholder="Phone" />
+      <input id="role" placeholder="Role" />
+      <input id="daily_wage" placeholder="Daily Wage" />
+      <input id="daily" placeholder="Daily" />
+      <input id="total" placeholder="Total" />
+      <input id="total_paid" placeholder="Total Wage Paid" />
+      <button onclick="addWorker()">Add Worker</button>
+    </div>
+
+    <h2>Workers List</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Phone</th>
+          <th>Role</th>
+          <th>Daily Wage</th>
+          <th>total working days</th>
+          
+          <th>Total Paid</th>
+          <th>Edit</th>
+          <th>Delete</th>
+        </tr>
+      </thead>
+      <tbody id="workerTable"></tbody>
+    </table>
+
+  </main>
+</div>
+
+<script>
+  const SUPABASE_URL = "https://xrlbrdtatntsbharthpw.supabase.co";
+  const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhybGJyZHRhdG50c2JoYXJ0aHB3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg3NjQ5MTksImV4cCI6MjA4NDM0MDkxOX0.X5hA0kLq1gwqgo_17AvisPmq6LDfHmlvTnfhUwFinLc";
+
+  const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+  const tableBody = document.getElementById("workerTable");
+
+  function toInt(val) {
+    if (val === "" || val === null) return null;
+    return Number(val);
+  }
+
+  async function loadWorkers() {
+    const { data, error } = await supabaseClient
+      .from("worker")
+      .select("*")
+      .order("name");
+
+    if (error) return alert(error.message);
+
+    tableBody.innerHTML = "";
+
+    data.forEach(w => {
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td>${w.worker_id}</td>
+        <td>${w.name ?? ""}</td>
+        <td>${w.phone ?? ""}</td>
+        <td>${w.role ?? ""}</td>
+        <td>${w.daily_wage ?? ""}</td>
+        <td>${w.total_working_days?? ""}</td>
+      
+        <td>${w.total_wage_paid ?? ""}</td>
+        <td><button class="edit" onclick="enableEdit(this)">Edit</button></td>
+        <td><button class="delete" onclick="deleteWorker('${w.worker_id}')">Delete</button></td>
+      `;
+      tableBody.appendChild(row);
+    });
+  }
+
+  function enableEdit(btn) {
+    const row = btn.closest("tr");
+    const c = row.querySelectorAll("td");
+
+    if (btn.textContent === "Edit") {
+      for (let i = 1; i <= 7; i++) {
+        c[i].contentEditable = true;
+        c[i].style.background = "#ffffcc";
+      }
+      btn.textContent = "Save";
+      btn.className = "save";
+    } else {
+      saveRow(row, btn);
+    }
+  }
+
+  async function saveRow(row, btn) {
+    const c = row.querySelectorAll("td");
+
+    const data = {
+      name: c[1].innerText.trim(),
+      phone: c[2].innerText.trim(),
+      role: c[3].innerText.trim(),
+      daily_wage: toInt(c[4].innerText.trim()),
+      total_working_days: toInt(c[5].innerText.trim()),
+     
+      total_wage_paid: toInt(c[7].innerText.trim())
+    };
+
+    const id = c[0].innerText;
+
+    const { error } = await supabaseClient
+      .from("worker")
+      .update(data)
+      .eq("worker_id", id);
+
+    if (error) return alert(error.message);
+
+    c.forEach(td => td.style.background = "white");
+
+    btn.textContent = "Edit";
+    btn.className = "edit";
+  }
+
+  async function addWorker() {
+    const data = {
+      worker_id: wid.value.trim(),
+      name: name.value.trim(),
+      phone: phone.value.trim(),
+      role: role.value.trim(),
+      daily_wage: toInt(daily_wage.value),
+      total_working_days: toInt(total_working_days.value),
+      total: toInt(total.value),
+      total_wage_paid: toInt(total_paid.value)
+    };
+
+    if (!data.worker_id || !data.name)
+      return alert("Worker ID and Name are required");
+
+    const { error } = await supabaseClient
+      .from("worker")
+      .insert([data]);
+
+    if (error) return alert(error.message);
+
+    clearForm();
+    loadWorkers();
+  }
+
+  async function deleteWorker(id) {
+    if (!confirm("Delete this worker?")) return;
+
+    const { error } = await supabaseClient
+      .from("worker")
+      .delete()
+      .eq("worker_id", id);
+
+    if (error) return alert(error.message);
+
+    loadWorkers();
+  }
+
+  function clearForm() {
+    ["wid","name","phone","role","daily_wage","total_working_days","total","total_paid"]
+      .forEach(id => document.getElementById(id).value = "");
+  }
+
+  loadWorkers();
+</script>
+
+</body>
+</html>

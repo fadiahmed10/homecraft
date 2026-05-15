@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Projects</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #f4f4f4;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+
+    th {
+      background: #222;
+      color: white;
+    }
+
+    button {
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+
+    .save { background: green; color: white; }
+    .edit { background: orange; color: white; }
+    .delete { background: red; color: white; }
+
+    .form-box {
+      background: white;
+      padding: 15px;
+      margin-bottom: 20px;
+    }
+
+    input, select {
+      margin: 5px;
+      padding: 5px;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Add Project</h2>
+
+<div class="form-box">
+  <input id="pid" placeholder="Project ID" />
+  <input id="pname" placeholder="Project Name" />
+
+  <!-- ✅ STATUS DROPDOWN -->
+  <select id="status">
+    <option value="">Select Status</option>
+    <option value="Planned">Planned</option>
+    <option value="In Progress">In Progress</option>
+    <option value="Completed">Completed</option>
+    <option value="On Hold">On Hold</option>
+  </select>
+
+  <input id="start" type="date" />
+  <input id="end" type="date" />
+  <input id="budget" placeholder="Budget" />
+  <input id="manager" placeholder="Manager ID" />
+  <button onclick="addProject()">Add Project</button>
+</div>
+
+<h2>Project Table</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Name</th>
+      <th>Status</th>
+      <th>Start</th>
+      <th>End</th>
+      <th>Budget</th>
+      <th>Manager ID</th>
+      <th>Edit</th>
+      <th>Delete</th>
+    </tr>
+  </thead>
+  <tbody id="projectTable"></tbody>
+</table>
+
+<script>
+  const SUPABASE_URL = "https://xrlbrdtatntsbharthpw.supabase.co";
+  const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhybGJyZHRhdG50c2JoYXJ0aHB3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg3NjQ5MTksImV4cCI6MjA4NDM0MDkxOX0.X5hA0kLq1gwqgo_17AvisPmq6LDfHmlvTnfhUwFinLc";
+
+  const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+  const tableBody = document.getElementById("projectTable");
+
+  function toInt(val) {
+    if (val === "" || val === null) return null;
+    return Number(val);
+  }
+
+  async function loadProjects() {
+    const { data, error } = await supabaseClient
+      .from("project")
+      .select("*")
+      .order("start_date");
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    tableBody.innerHTML = "";
+
+    data.forEach(p => {
+      const row = document.createElement("tr");
+
+      row.innerHTML = `
+        <td>${p.project_id}</td>
+        <td>${p.project_name ?? ""}</td>
+        <td>${p.status ?? ""}</td>
+        <td>${p.start_date ?? ""}</td>
+        <td>${p.end_date ?? ""}</td>
+        <td>${p.budget ?? ""}</td>
+        <td>${p.manager_id ?? ""}</td>
+        <td>
+          <button class="edit" onclick="enableEdit(this)">Edit</button>
+        </td>
+        <td>
+          <button class="delete" onclick="deleteProject('${p.project_id}')">
+            Delete
+          </button>
+        </td>
+      `;
+
+      tableBody.appendChild(row);
+    });
+  }
+
+  function enableEdit(btn) {
+    const row = btn.closest("tr");
+    const c = row.querySelectorAll("td");
+
+    if (btn.textContent === "Edit") {
+
+      // ✅ convert STATUS to dropdown
+      const currentStatus = c[2].innerText.trim();
+      c[2].innerHTML = `
+        <select>
+          <option value="Planned">Planned</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Completed">Completed</option>
+          <option value="On Hold">On Hold</option>
+        </select>
+      `;
+      c[2].querySelector("select").value = currentStatus;
+
+      for (let i = 1; i <= 6; i++) {
+        if (i !== 2) {
+          c[i].contentEditable = true;
+        }
+        c[i].style.background = "#ffffcc";
+      }
+
+      btn.textContent = "Save";
+      btn.className = "save";
+    } else {
+      saveRow(row, btn);
+    }
+  }
+
+  async function saveRow(row, btn) {
+    const c = row.querySelectorAll("td");
+
+    const data = {
+      project_name: c[1].innerText.trim(),
+      status: c[2].querySelector("select").value,
+      start_date: c[3].innerText.trim() || null,
+      end_date: c[4].innerText.trim() || null,
+      budget: toInt(c[5].innerText.trim()),
+      manager_id: toInt(c[6].innerText.trim())
+    };
+
+    const id = c[0].innerText;
+
+    const { error } = await supabaseClient
+      .from("project")
+      .update(data)
+      .eq("project_id", id);
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    // ✅ convert dropdown back to text
+    c[2].innerText = data.status;
+
+    c.forEach(td => td.style.background = "white");
+
+    btn.textContent = "Edit";
+    btn.className = "edit";
+  }
+
+  async function addProject() {
+    const data = {
+      project_id: document.getElementById("pid").value.trim(),
+      project_name: document.getElementById("pname").value.trim(),
+      status: document.getElementById("status").value,
+      start_date: document.getElementById("start").value || null,
+      end_date: document.getElementById("end").value || null,
+      budget: toInt(document.getElementById("budget").value),
+      manager_id: toInt(document.getElementById("manager").value)
+    };
+
+    if (!data.project_id || !data.project_name || !data.status) {
+      alert("Project ID, Name and Status are required");
+      return;
+    }
+
+    const { error } = await supabaseClient
+      .from("project")
+      .insert([data]);
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    clearForm();
+    loadProjects();
+  }
+
+  async function deleteProject(id) {
+    if (!confirm("Delete this project?")) return;
+
+    const { error } = await supabaseClient
+      .from("project")
+      .delete()
+      .eq("project_id", id);
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    loadProjects();
+  }
+
+  function clearForm() {
+    ["pid","pname","status","start","end","budget","manager"]
+      .forEach(id => document.getElementById(id).value = "");
+  }
+
+  loadProjects();
+</script>
+
+</body>
+</html>

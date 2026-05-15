@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Project | HomeCraft Builders</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="navbar">
+    <h1 class="logo">HomeCraft Builders</h1>
+    <a href="dashboard.html" class="login-btn">Back</a>
+</header>
+
+<section class="edit-container">
+    <div class="edit-box">
+        <h2>Edit Project</h2>
+
+        <form id="editForm">
+            <label>Project Name</label>
+            <input type="text" id="name" required>
+
+            <label>Location</label>
+            <input type="text" id="location" required>
+
+            <label>Status</label>
+            <select id="status">
+                <option value="Ongoing">Ongoing</option>
+                <option value="Completed">Completed</option>
+                <option value="Delayed">Delayed</option>
+            </select>
+
+            <label>Deadline</label>
+            <input type="date" id="deadline" required>
+
+            <button type="submit" class="primary-btn full-width">
+                Save Changes
+            </button>
+        </form>
+    </div>
+</section>
+
+<footer class="footer">
+    <p>© 2026 HomeCraft Builders. All rights reserved.</p>
+</footer>
+
+<script src="supabase.js"></script>
+<script src="edit-project.js"></script>
+
+</body>
+</html>

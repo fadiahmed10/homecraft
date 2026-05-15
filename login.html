@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manager Login | HomeCraft Builders</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="navbar">
+    <h1 class="logo">HomeCraft Builders</h1>
+  </header>
+
+  <!-- Login Section -->
+  <section class="login-container">
+    <div class="login-box">
+      <h2>Manager Login</h2>
+      <p>Please sign in to manage projects</p>
+      <div>
+        <label>Email</label>
+        <input id="email" type="email" placeholder="manager@homecraft.com">
+        
+        <label>Password</label>
+        <input id="password" type="password" placeholder="Enter password">
+        
+        <button
+          type="button"
+          class="primary-btn full-width"
+          onclick="login()"
+        >
+          Login
+        </button>
+
+        <!-- messages -->
+        <p id="errorMsg" style="color:red; margin-top:10px;"></p>
+        <p id="successMsg" style="color:green; margin-top:10px;"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>© 2026 HomeCraft Builders. All rights reserved.</p>
+  </footer>
+
+<script>
+  /* ================= SUPABASE SETUP ================= */
+  const SUPABASE_URL = "https://xrlbrdtatntsbharthpw.supabase.co";
+  const SUPABASE_ANON_KEY =
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhybGJyZHRhdG50c2JoYXJ0aHB3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg3NjQ5MTksImV4cCI6MjA4NDM0MDkxOX0.X5hA0kLq1gwqgo_17AvisPmq6LDfHmlvTnfhUwFinLc";
+  
+  const supabase = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+  );
+
+  /* ================= CHECK CONNECTION ================= */
+  // Test Supabase connection on page load
+  window.addEventListener('DOMContentLoaded', async () => {
+    console.log('Supabase client initialized');
+    console.log('Testing connection...');
+    
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (error) {
+        console.error('Connection error:', error);
+      } else {
+        console.log('Supabase connected successfully');
+        // If already logged in, redirect to dashboard
+        if (data.session) {
+          console.log('User already logged in, redirecting...');
+          window.location.href = "dashboard.html";
+        }
+      }
+    } catch (err) {
+      console.error('Unexpected connection error:', err);
+    }
+  });
+
+  /* ================= LOGIN FUNCTION ================= */
+  async function login() {
+    const errorMsg = document.getElementById("errorMsg");
+    const successMsg = document.getElementById("successMsg");
+    const loginBtn = document.querySelector('.primary-btn');
+    
+    // Clear previous messages
+    errorMsg.textContent = "";
+    successMsg.textContent = "";
+
+    // Get input values
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value.trim();
+
+    // Validation
+    if (!email || !password) {
+      errorMsg.textContent = "Email and password are required";
+      return;
+    }
+
+    // Basic email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      errorMsg.textContent = "Please enter a valid email address";
+      return;
+    }
+
+    // Disable button during login
+    loginBtn.disabled = true;
+    loginBtn.textContent = "Logging in...";
+
+    try {
+      console.log('Attempting login for:', email);
+      
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) {
+        console.error("Login error:", error);
+        
+        // More user-friendly error messages
+        if (error.message.includes("Invalid login credentials")) {
+          errorMsg.textContent = "Invalid email or password. Please try again.";
+        } else if (error.message.includes("Email not confirmed")) {
+          errorMsg.textContent = "Please confirm your email address before logging in.";
+        } else {
+          errorMsg.textContent = error.message;
+        }
+        
+        loginBtn.disabled = false;
+        loginBtn.textContent = "Login";
+        return;
+      }
+
+      if (data.session) {
+        console.log('Login successful:', data.user.email);
+        successMsg.textContent = "Login successful! Redirecting to dashboard...";
+        
+        setTimeout(() => {
+          window.location.href = "dashboard.html";
+        }, 1200);
+      } else {
+        errorMsg.textContent = "Login failed. No session created.";
+        loginBtn.disabled = false;
+        loginBtn.textContent = "Login";
+      }
+      
+    } catch (err) {
+      console.error("Unexpected error:", err);
+      errorMsg.textContent = "An unexpected error occurred. Please try again.";
+      loginBtn.disabled = false;
+      loginBtn.textContent = "Login";
+    }
+  }
+
+  /* ================= ENTER KEY SUPPORT ================= */
+  // Allow login with Enter key
+  document.addEventListener('DOMContentLoaded', () => {
+    const passwordInput = document.getElementById('password');
+    const emailInput = document.getElementById('email');
+    
+    [emailInput, passwordInput].forEach(input => {
+      input.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          login();
+        }
+      });
+    });
+  });
+</script>
+</body>
+</html>
